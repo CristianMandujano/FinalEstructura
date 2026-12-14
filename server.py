@@ -274,5 +274,18 @@ def editar_producto(clave):
     )
 
 
+@app.route("/productos/<clave>/eliminar", methods=["POST"])
+@login_required
+def eliminar_producto(clave):
+    clave_limpia = (clave or "").strip()
+    try:
+        mensaje = producto_dao.eliminar(clave_limpia)
+        flash(mensaje, "success")
+    except Exception as exc:
+        flash(f"No se pudo eliminar el producto: {exc}", "danger")
+
+    return redirect(url_for("productos"))
+
+
 if __name__ == "__main__":
     app.run(debug=True)
