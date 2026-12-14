@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% block titulo %}Error de base de datos - Mi Empresa{% endblock %}
+
+{% block contenido %}
+  <div class="alert alert-danger" role="alert">
+    <h4 class="alert-heading">Error de conexión o base de datos</h4>
+    <p>{{ mensaje or "Ocurrió un problema al comunicarse con la base de datos." }}</p>
+  </div>
+{% endblock %}
