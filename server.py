@@ -1,3 +1,4 @@
+from decimal import Decimal, InvalidOperation
 from functools import wraps
 import os
 from dotenv import load_dotenv
@@ -25,6 +26,53 @@ def login_required(vista):
         return vista(*args, **kwargs)
 
     return envoltura
+
+
+def validar_datos_producto(form_data, clave_fija=None):
+    clave = (clave_fija if clave_fija is not None else (form_data.get("clave") or "")).strip()
+    descripcion = (form_data.get("descripcion") or "").strip()
+    unidad = (form_data.get("unidad") or "").strip()
+    precio_raw = (form_data.get("precio") or "").strip()
+    existencia_raw = (form_data.get("existencia") or "").strip()
+
+    errores = []
+    if not clave or len(clave) > 6:
+        errores.append("La clave es obligatoria y debe tener máximo 6 caracteres.")
+    if not descripcion or len(descripcion) > 80:
+        errores.append("La descripción es obligatoria y debe tener máximo 80 caracteres.")
+    if not unidad or len(unidad) > 10:
+        errores.append("La unidad es obligatoria y debe tener máximo 10 caracteres.")
+
+    precio_num = None
+    if not precio_raw:
+        errores.append("El precio es obligatorio.")
+    else:
+        try:
+            precio_num = Decimal(precio_raw.replace("$", "").replace(",", ""))
+            if not precio_num.is_finite() or precio_num < 0:
+                errores.append("El precio debe ser un número mayor o igual a 0.")
+        except InvalidOperation:
+            errores.append("El precio debe ser un número válido.")
+
+    existencia_num = None
+    if not existencia_raw:
+        errores.append("La existencia es obligatoria.")
+    else:
+        try:
+            existencia_num = int(existencia_raw)
+            if existencia_num < 0:
+                errores.append("La existencia debe ser un entero mayor o igual a 0.")
+        except ValueError:
+            errores.append("La existencia debe ser un número entero válido.")
+
+    datos_limpios = {
+        "clave": clave,
+        "descripcion": descripcion,
+        "unidad": unidad,
+        "precio": precio_num,
+        "existencia": existencia_num,
+    }
+    return errores, datos_limpios
 
 
 @app.route("/")
@@ -95,6 +143,61 @@ def productos():
         "productos.html",
         productos=lista_productos,
         clave_busqueda=clave_busqueda,
+    )
+
+
+@app.route("/productos/nuevo", methods=["GET", "POST"])
+@login_required
+def nuevo_producto():
+    if request.method == "POST":
+        errores, datos = validar_datos_producto(request.form)
+        if errores:
+            for err in errores:
+                flash(err, "danger")
+            return render_template(
+                "producto_form.html",
+                modo="nuevo",
+                action_url=url_for("nuevo_producto"),
+                producto={
+                    "clave": datos["clave"],
+                    "descripcion": datos["descripcion"],
+                    "unidad": datos["unidad"],
+                    "existencia": request.form.get("existencia", ""),
+                },
+                precio_valor=request.form.get("precio", ""),
+            )
+
+        try:
+            mensaje = producto_dao.insertar(
+                datos["clave"],
+                datos["descripcion"],
+                datos["unidad"],
+                datos["precio"],
+                datos["existencia"],
+            )
+            flash(mensaje, "success")
+            return redirect(url_for("productos"))
+        except Exception as exc:
+            flash(f"No se pudo guardar el producto: {exc}", "danger")
+            return render_template(
+                "producto_form.html",
+                modo="nuevo",
+                action_url=url_for("nuevo_producto"),
+                producto={
+                    "clave": datos["clave"],
+                    "descripcion": datos["descripcion"],
+                    "unidad": datos["unidad"],
+                    "existencia": datos["existencia"],
+                },
+                precio_valor=datos["precio"],
+            )
+
+    return render_template(
+        "producto_form.html",
+        modo="nuevo",
+        action_url=url_for("nuevo_producto"),
+        producto=None,
+        precio_valor="",
     )
 
 
