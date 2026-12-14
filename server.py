@@ -286,6 +286,5 @@ def eliminar_producto(clave):
 
     return redirect(url_for("productos"))
 
-
 if __name__ == "__main__":
     app.run(debug=True)
