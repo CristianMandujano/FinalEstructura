@@ -75,6 +75,14 @@ def validar_datos_producto(form_data, clave_fija=None):
     return errores, datos_limpios
 
 
+def extraer_precio_numerico(precio_raw):
+    if precio_raw is None:
+        return ""
+    if isinstance(precio_raw, (int, float, Decimal)):
+        return str(precio_raw)
+    return str(precio_raw).replace("$", "").replace(",", "").strip()
+
+
 @app.route("/")
 def index():
     return render_template("index.html")
@@ -198,6 +206,71 @@ def nuevo_producto():
         action_url=url_for("nuevo_producto"),
         producto=None,
         precio_valor="",
+    )
+
+
+@app.route("/productos/<clave>/editar", methods=["GET", "POST"])
+@login_required
+def editar_producto(clave):
+    clave_limpia = (clave or "").strip()
+    try:
+        producto_actual = producto_dao.buscar(clave_limpia)
+    except Exception as exc:
+        return render_template("errorbd.html", mensaje=str(exc))
+
+    if not producto_actual:
+        flash(f"No se encontró el producto con clave '{clave_limpia}'.", "warning")
+        return redirect(url_for("productos"))
+
+    if request.method == "POST":
+        errores, datos = validar_datos_producto(request.form, clave_fija=clave_limpia)
+        if errores:
+            for err in errores:
+                flash(err, "danger")
+            return render_template(
+                "producto_form.html",
+                modo="editar",
+                action_url=url_for("editar_producto", clave=clave_limpia),
+                producto={
+                    "clave": clave_limpia,
+                    "descripcion": datos["descripcion"],
+                    "unidad": datos["unidad"],
+                    "existencia": request.form.get("existencia", ""),
+                },
+                precio_valor=request.form.get("precio", ""),
+            )
+
+        try:
+            mensaje = producto_dao.modificar(
+                datos["clave"],
+                datos["descripcion"],
+                datos["unidad"],
+                datos["precio"],
+                datos["existencia"],
+            )
+            flash(mensaje, "success")
+            return redirect(url_for("productos"))
+        except Exception as exc:
+            flash(f"No se pudo actualizar el producto: {exc}", "danger")
+            return render_template(
+                "producto_form.html",
+                modo="editar",
+                action_url=url_for("editar_producto", clave=clave_limpia),
+                producto={
+                    "clave": clave_limpia,
+                    "descripcion": datos["descripcion"],
+                    "unidad": datos["unidad"],
+                    "existencia": datos["existencia"],
+                },
+                precio_valor=datos["precio"],
+            )
+
+    return render_template(
+        "producto_form.html",
+        modo="editar",
+        action_url=url_for("editar_producto", clave=clave_limpia),
+        producto=producto_actual,
+        precio_valor=extraer_precio_numerico(producto_actual.get("precio")),
     )
 
 

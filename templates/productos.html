@@ -5,7 +5,7 @@
 {% block contenido %}
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
   <h2 class="mb-2 mb-md-0">Productos</h2>
-  <a href="{{ url_for('nuevo_producto') if 'nuevo_producto' in config.get('RUTAS_LISTAS', []) else '/productos/nuevo' }}" class="btn btn-primary">
+  <a href="{{ url_for('nuevo_producto') }}" class="btn btn-primary">
     Nuevo producto
   </a>
 </div>
@@ -57,7 +57,12 @@
             </td>
             <td>{{ p.existencia }}</td>
             <td>
-              <button type="button" class="btn btn-sm btn-warning mr-1" disabled>Editar</button>
+              <a
+                href="{{ url_for('editar_producto', clave=clave_limpia) }}"
+                class="btn btn-sm btn-warning mr-1"
+              >
+                Editar
+              </a>
               <button type="button" class="btn btn-sm btn-danger" disabled>Eliminar</button>
             </td>
           </tr>
