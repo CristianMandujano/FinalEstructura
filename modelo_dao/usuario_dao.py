@@ -11,7 +11,7 @@ class UsuarioDAO:
             conn = bd.conectar()
             with conn.cursor() as cur:
                 cur.execute(
-                    "SELECT nickname, nombre FROM mantenimiento.fn_validar_usuario(%s, %s)",
+                    "SELECT nickname, nombre FROM mantenimientoo.fn_validar_usuario(%s, %s)",
                     (nickname.strip(), password),
                 )
                 fila = cur.fetchone()

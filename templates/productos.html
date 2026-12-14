@@ -3,6 +3,75 @@
 {% block titulo %}Productos - Mi Empresa{% endblock %}
 
 {% block contenido %}
-  <h2>Productos</h2>
-  <p>Listado de productos (se completará en las siguientes fases).</p>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+  <h2 class="mb-2 mb-md-0">Productos</h2>
+  <a href="{{ url_for('nuevo_producto') if 'nuevo_producto' in config.get('RUTAS_LISTAS', []) else '/productos/nuevo' }}" class="btn btn-primary">
+    Nuevo producto
+  </a>
+</div>
+
+<form method="GET" action="{{ url_for('productos') }}" class="form-inline mb-4">
+  <label for="clave" class="mr-2 font-weight-bold">Buscar por clave:</label>
+  <input
+    type="text"
+    class="form-control mr-2 mb-2 mb-sm-0"
+    id="clave"
+    name="clave"
+    value="{{ clave_busqueda or '' }}"
+    placeholder="Ej. 000001"
+    maxlength="6"
+  >
+  <button type="submit" class="btn btn-outline-primary mr-2">Buscar</button>
+  {% if clave_busqueda %}
+    <a href="{{ url_for('productos') }}" class="btn btn-outline-secondary">Ver todos</a>
+  {% endif %}
+</form>
+
+{% if productos and productos|length > 0 %}
+  <div class="table-responsive">
+    <table class="table table-striped table-hover align-middle">
+      <thead class="thead-dark">
+        <tr>
+          <th>Clave</th>
+          <th>Descripción</th>
+          <th>Unidad</th>
+          <th>Precio</th>
+          <th>Existencia</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in productos %}
+          {% set clave_limpia = (p.clave or '')|trim %}
+          {% set unidad_limpia = (p.unidad or '')|trim %}
+          <tr>
+            <td>{{ clave_limpia }}</td>
+            <td>{{ p.descripcion }}</td>
+            <td>{{ unidad_limpia }}</td>
+            <td>
+              {% if p.precio is string and '$' in p.precio %}
+                {{ p.precio }}
+              {% else %}
+                ${{ "{:,.2f}".format(p.precio|float) }}
+              {% endif %}
+            </td>
+            <td>{{ p.existencia }}</td>
+            <td>
+              <button type="button" class="btn btn-sm btn-warning mr-1" disabled>Editar</button>
+              <button type="button" class="btn btn-sm btn-danger" disabled>Eliminar</button>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="alert alert-info" role="alert">
+    {% if clave_busqueda %}
+      No se encontró ningún producto con la clave "{{ clave_busqueda }}".
+    {% else %}
+      No hay productos registrados en el inventario.
+    {% endif %}
+  </div>
+{% endif %}
 {% endblock %}
